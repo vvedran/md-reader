@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { readerHtml } = require('./lib/template');
 const exporter = require('./lib/export');
+const { isSafeExternal } = require('./lib/links');
 
 const panels = new Map(); // uri string -> ReaderPanel
 const POS_KEY = 'mdReader.positions';
@@ -71,11 +72,13 @@ class ReaderPanel {
       'mdReader',
       '📖 ' + path.basename(doc.uri.fsPath),
       vscode.ViewColumn.Active,
-      { enableScripts: true, enableFindWidget: true, retainContextWhenHidden: true, localResourceRoots: roots }
+      { enableScripts: true, enableFindWidget: true, localResourceRoots: roots }
     );
     this.panel.iconPath = new vscode.ThemeIcon('book');
 
     this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
+    // Hidden readers are unloaded to save memory; when shown again, send the latest content.
+    this.panel.onDidChangeViewState(() => this.panel.visible && this.update(), null, this.disposables);
     this.panel.webview.onDidReceiveMessage((m) => this.onMessage(m), null, this.disposables);
 
     let timer;
@@ -109,6 +112,7 @@ class ReaderPanel {
   }
 
   async update() {
+    if (!this.panel.visible) return;
     const html = await renderMarkdown(this.doc.getText());
     this.panel.webview.postMessage({ type: 'update', html });
   }
@@ -201,7 +205,8 @@ class ReaderPanel {
         break;
       }
       case 'external':
-        await vscode.env.openExternal(vscode.Uri.parse(m.href));
+        // Only web/mail links; command: or vscode: URIs from a markdown file must never run.
+        if (isSafeExternal(m.href)) await vscode.env.openExternal(vscode.Uri.parse(m.href));
         break;
       case 'link': {
         // Relative link: open .md files in the reader, anything else in VS Code.

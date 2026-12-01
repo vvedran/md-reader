@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const mediaDir = path.join(__dirname, '..', 'media');
 const body = fs.readFileSync(path.join(__dirname, 'fixtures/rendered.html'), 'utf8');
 
-function writePage(name, state) {
+function writePage(name, state, html = body) {
   const file = path.join(OUT, name);
   fs.writeFileSync(file, readerHtml({
     cspSource: 'file:',
@@ -21,7 +21,7 @@ function writePage(name, state) {
     base: pathToFileURL(path.join(__dirname, 'fixtures') + '/').href,
     nonce: 'test',
     state,
-    body,
+    body: html,
   }));
   return pathToFileURL(file).href;
 }
@@ -212,6 +212,62 @@ async function test(name, fn) {
     assert.deepStrictEqual(page.errors, [], 'no console errors');
     console.log('ok  no console errors');
     await page.close();
+
+    await test('malicious HTML in markdown is neutralized', async () => {
+      const p = await open(browser, writePage('evil.html', { settings: { theme: 'paper' }, line: 0 }, fs.readFileSync(path.join(__dirname, 'fixtures/evil.html'), 'utf8')));
+      await new Promise((r) => setTimeout(r, 800));
+      await p.hover('#content div');
+      for (const id of ['js', 'cmd', 'vs', 'file']) await p.click('#' + id);
+      await p.click('#ok');
+      await new Promise((r) => setTimeout(r, 300));
+      const r = await p.evaluate(() => ({
+        pwned: window.__pwned,
+        bad: [...document.querySelectorAll('#content script, #content iframe, #content form, #content input:not([disabled]), #content meta, #content base, #content style:not(.mermaid-box style), #content object, #content embed')].map((e) => e.tagName),
+        handlers: [...document.querySelectorAll('#content *')].flatMap((e) => [...e.attributes].filter((a) => /^on/i.test(a.name)).map((a) => e.tagName + '@' + a.name)),
+        jsHrefs: [...document.querySelectorAll('#content [href], #content [xlink\\:href]')].map((e) => e.getAttribute('href') || e.getAttribute('xlink:href')).filter((h) => /^javascript:/i.test(h || '')),
+        visible: getComputedStyle(document.body).display !== 'none',
+        survivor: document.getElementById('survivor')?.textContent,
+        baseURI: document.baseURI,
+        external: window.__msgs.filter((m) => m.type === 'external' || m.type === 'link').map((m) => m.href),
+      }));
+      assert.strictEqual(r.pwned, undefined, 'no injected code ran');
+      assert.deepStrictEqual(r.bad, [], 'dangerous elements removed');
+      assert.deepStrictEqual(r.handlers, [], 'event handler attributes removed');
+      assert.deepStrictEqual(r.jsHrefs, [], 'javascript: URLs removed');
+      assert.ok(r.visible, 'injected <style> did not hide the page');
+      assert.strictEqual(r.survivor, 'Body text survives');
+      assert.ok(r.baseURI.startsWith('file:'), 'injected <base> ignored: ' + r.baseURI);
+      assert.deepStrictEqual(r.external, ['https://example.com/safe'], 'only the https link is passed to the extension');
+      assert.strictEqual(p.url(), pathToFileURL(path.join(OUT, 'evil.html')).href, 'no navigation');
+      await p.close();
+    });
+
+    await test('mermaid is not loaded for documents without diagrams', async () => {
+      const p = await open(browser, writePage('plain.html', { settings: {}, line: 0 }, '<h1 data-line="0">Plain</h1><p>No diagrams.</p>'));
+      const r = await p.evaluate(() => ({ lib: !!window.mermaid, tag: !!document.querySelector('script[src*="mermaid"]') }));
+      assert.deepStrictEqual(r, { lib: false, tag: false });
+      await p.evaluate(() => window.postMessage({ type: 'update', html: '<pre class="mermaid">graph TD; A-->B</pre>' }, '*'));
+      await p.waitForSelector('.mermaid-box svg', { timeout: 10000 });
+      await p.close();
+    });
+
+    await test('live edits only re-render changed diagrams', async () => {
+      const p = await open(browser, url);
+      await p.evaluate(() => {
+        window.__renders = 0;
+        const orig = window.mermaid.render.bind(window.mermaid);
+        window.mermaid.render = (...a) => { window.__renders++; return orig(...a); };
+      });
+      const html = await p.evaluate(() => window.__state.body);
+      await p.evaluate((h) => window.postMessage({ type: 'update', html: h.replace('Intro paragraph', 'Edited paragraph') }, '*'), html);
+      await p.waitForFunction(() => document.body.innerText.includes('Edited paragraph'));
+      await new Promise((r) => setTimeout(r, 200));
+      assert.strictEqual(await p.evaluate(() => window.__renders), 0, 'unchanged diagram reused from cache');
+      await p.evaluate((h) => window.postMessage({ type: 'update', html: h.replace('C[Done]', 'C[Finished]') }, '*'), html);
+      await p.waitForFunction(() => document.querySelector('.mermaid-box svg')?.textContent.includes('Finished'));
+      assert.strictEqual(await p.evaluate(() => window.__renders), 1, 'changed diagram rendered once');
+      await p.close();
+    });
 
     await test('saved position restored on open', async () => {
       const p = await open(browser, writePage('restore.html', { settings: { theme: 'paper' }, line: 32 }));

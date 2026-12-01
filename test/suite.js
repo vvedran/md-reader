@@ -74,4 +74,18 @@ exports.run = async () => {
   await waitFor(async () => (await vscode.commands.executeCommand('mdReader._panels')).filter((p) => p.ready).length === 2, 'second reader');
   assert.strictEqual(readerTabs().length, 2);
   console.log('ok  second file opens in its own reader');
+
+  // sample.md's reader is now hidden (its webview is unloaded). Edit it, then bring it back.
+  const edit2 = new vscode.WorkspaceEdit();
+  edit2.insert(sample, new vscode.Position(1, 0), '\nEDITED-WHILE-HIDDEN\n');
+  await vscode.workspace.applyEdit(edit2);
+  await sleep(500);
+  await vscode.commands.executeCommand('mdReader.open', sample);
+  await sleep(1500);
+  const html3 = fs.readFileSync(await vscode.commands.executeCommand('mdReader.exportHtml', path.join(tmp, 'hidden.html')), 'utf8');
+  assert.ok(html3.includes('EDITED-WHILE-HIDDEN'), 'hidden reader catches up when shown again');
+  assert.ok(html3.includes('<svg'), 'diagram rendered after reload');
+  await vscode.window.showTextDocument(doc);
+  await vscode.commands.executeCommand('workbench.action.files.revert');
+  console.log('ok  hidden reader is reloaded with latest content');
 };

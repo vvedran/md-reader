@@ -1,5 +1,6 @@
 (function () {
   const vscode = acquireVsCodeApi();
+  const me = document.currentScript;
   const DEFAULTS = { size: 18, lineHeight: 1.75, width: 720, font: 'serif', customFont: '', justify: false, theme: 'auto', toc: false, focus: false };
   const init = window.__state || {};
   const s = Object.assign({}, DEFAULTS, init.settings);
@@ -13,6 +14,18 @@
   const settingsBox = $('settings');
   const exportMenu = $('export-menu');
   const lightbox = $('lightbox');
+
+  /* ---------- sanitizing ---------- */
+
+  // Markdown can contain raw HTML. Strip scripts, event handlers, javascript: URLs, forms, frames etc.
+  // (the CSP blocks script execution too; this is the second layer).
+  const FORBID = ['script', 'style', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'form', 'input', 'button', 'textarea', 'select', 'option', 'meta', 'link', 'base', 'noscript', 'template'];
+  function setContent(html) {
+    content.innerHTML = window.DOMPurify
+      ? window.DOMPurify.sanitize(html, { USE_PROFILES: { html: true, svg: true, mathMl: true }, FORBID_TAGS: FORBID, FORBID_ATTR: ['formaction', 'xlink:href', 'action'] })
+      : '';
+    if (!window.DOMPurify) content.textContent = 'Markdown Reader: sanitizer failed to load.';
+  }
 
   /* ---------- settings ---------- */
 
@@ -135,9 +148,35 @@
     return s.theme === 'sepia' ? 'neutral' : 'default';
   }
 
+  // The 3.5 MB mermaid bundle is only loaded when a document actually has diagrams.
+  let mermaidLoading;
+  function loadMermaid() {
+    if (window.mermaid) return Promise.resolve(true);
+    mermaidLoading ||= new Promise((resolve) => {
+      const el = document.createElement('script');
+      el.src = me.dataset.mermaid;
+      el.nonce = me.nonce;
+      el.onload = () => resolve(true);
+      el.onerror = () => resolve(false);
+      document.head.appendChild(el);
+    });
+    return mermaidLoading;
+  }
+
+  // Rendered SVG per theme+source, so live edits only re-render diagrams that changed.
+  const svgCache = new Map();
+  async function mermaidSvg(src, theme) {
+    const key = theme + '\n' + src;
+    if (svgCache.has(key)) return svgCache.get(key);
+    window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme });
+    const { svg } = await window.mermaid.render('mmd-' + ++mermaidSeq, src);
+    if (svgCache.size > 100) svgCache.delete(svgCache.keys().next().value);
+    svgCache.set(key, svg);
+    return svg;
+  }
+
   // Diagrams are kept as <div class="mermaid-box" data-src> so they can be re-rendered on theme change.
   async function renderMermaid() {
-    if (!window.mermaid) return;
     content.querySelectorAll('pre.mermaid, pre > code.language-mermaid').forEach((el) => {
       const box = document.createElement('div');
       box.className = 'mermaid-box';
@@ -145,12 +184,11 @@
       (el.tagName === 'CODE' ? el.parentElement : el).replaceWith(box);
     });
     const boxes = content.querySelectorAll('.mermaid-box');
-    if (!boxes.length) return;
-    window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: mermaidTheme() });
+    if (!boxes.length || !(await loadMermaid())) return;
+    const theme = mermaidTheme();
     for (const box of boxes) {
       try {
-        const { svg } = await window.mermaid.render('mmd-' + ++mermaidSeq, box.dataset.src);
-        box.innerHTML = svg;
+        box.innerHTML = await mermaidSvg(box.dataset.src, theme);
         box.classList.remove('error');
       } catch (e) {
         box.classList.add('error');
@@ -225,7 +263,10 @@
   window.addEventListener('scroll', () => {
     onScroll();
     clearTimeout(posTimer);
-    posTimer = setTimeout(() => vscode.postMessage({ type: 'pos', line: currentLine() }), 400);
+    posTimer = setTimeout(() => {
+      vscode.setState({ y: window.scrollY });
+      vscode.postMessage({ type: 'pos', line: currentLine() });
+    }, 400);
   }, { passive: true });
 
   function scrollToLine(line) {
@@ -291,8 +332,11 @@
       e.preventDefault();
       if (href.startsWith('#')) {
         document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+      } else if (/^(https?|mailto):/i.test(href)) {
         vscode.postMessage({ type: 'external', href });
+      } else if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+        // command:, vscode:, javascript:, file: ... could trigger actions, so they are never opened.
+        console.warn('Markdown Reader: blocked link', href);
       } else {
         vscode.postMessage({ type: 'link', href });
       }
@@ -328,13 +372,20 @@
 
   /* ---------- messages from the extension ---------- */
 
+  // Updates run one after another so a fast edit can't interleave with an unfinished render.
+  let lastHtml = init.body || '';
+  let queue = Promise.resolve();
   window.addEventListener('message', async (e) => {
     const m = e.data;
     if (m.type === 'update') {
-      const y = window.scrollY;
-      content.innerHTML = m.html;
-      await enhance();
-      window.scrollTo(0, y);
+      queue = queue.then(async () => {
+        if (m.html === lastHtml) return;
+        lastHtml = m.html;
+        const y = window.scrollY;
+        setContent(m.html);
+        await enhance();
+        window.scrollTo(0, y);
+      });
     } else if (m.type === 'requestExport') {
       const clone = content.cloneNode(true);
       clone.querySelectorAll('.copy-btn').forEach((b) => b.remove());
@@ -342,11 +393,9 @@
       // Exports use a light page (PDF always, HTML unless night/sepia), so diagrams may need another theme.
       const theme = m.format === 'pdf' ? 'default' : s.theme === 'night' ? 'dark' : s.theme === 'sepia' ? 'neutral' : 'default';
       if (window.mermaid && theme !== mermaidTheme()) {
-        window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme });
         for (const box of clone.querySelectorAll('.mermaid-box:not(.error)')) {
-          try { box.innerHTML = (await window.mermaid.render('mmd-x' + ++mermaidSeq, box.dataset.src)).svg; } catch { /* keep current svg */ }
+          try { box.innerHTML = await mermaidSvg(box.dataset.src, theme); } catch { /* keep current svg */ }
         }
-        window.mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: mermaidTheme() });
       }
       vscode.postMessage({ type: 'export', id: m.id, html: clone.innerHTML, settings: s });
     }
@@ -374,8 +423,12 @@
   }
 
   apply();
-  enhance().then(() => {
-    scrollToLine(init.line);
+  setContent(lastHtml);
+  queue = enhance().then(() => {
+    // State survives the webview being hidden and recreated; otherwise use the saved source line.
+    const saved = vscode.getState();
+    if (saved?.y) window.scrollTo(0, saved.y);
+    else scrollToLine(init.line);
     onScroll();
     document.body.dataset.ready = 'true';
     vscode.postMessage({ type: 'ready' });

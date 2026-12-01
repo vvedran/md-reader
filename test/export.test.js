@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const ex = require('../lib/export');
+const { isSafeExternal } = require('../lib/links');
 
 const body = fs.readFileSync(path.join(__dirname, 'fixtures/rendered.html'), 'utf8');
 const fixtures = pathToFileURL(path.join(__dirname, 'fixtures') + '/').href;
@@ -16,7 +17,12 @@ assert.match(html, /--size:20px/);
 assert.match(html, /--custom:Interevil;/, 'custom font sanitized');
 assert.match(html, /cdn\.jsdelivr\.net\/npm\/katex@[\d.]+\/dist\/fonts\/KaTeX_Main-Regular\.woff2/, 'katex fonts from CDN');
 assert.ok(!html.includes('<script'), 'no scripts in export');
+assert.match(html, /Content-Security-Policy" content="default-src 'none'/, 'export has a no-script CSP');
 console.log('ok  standaloneHtml');
+
+for (const h of ['https://example.com', 'http://x.y/a?b', 'mailto:a@b.c']) assert.ok(isSafeExternal(h), h);
+for (const h of ['command:workbench.action.terminal.new', 'vscode://ext/run', 'javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,x', 'JAVASCRIPT:alert(1)', ' javascript:alert(1)', 'not a url']) assert.ok(!isSafeExternal(h), h);
+console.log('ok  isSafeExternal');
 
 const browser = ex.findBrowser();
 assert.ok(browser, 'a Chromium-based browser is installed');

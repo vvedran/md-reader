@@ -7,6 +7,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'fonts'), { recursive: true });
 const nm = (p) => path.join(root, 'node_modules', p);
 fs.copyFileSync(nm('mermaid/dist/mermaid.min.js'), path.join(out, 'mermaid.min.js'));
+fs.copyFileSync(nm('dompurify/dist/purify.min.js'), path.join(out, 'purify.min.js'));
 fs.copyFileSync(nm('katex/dist/katex.min.css'), path.join(out, 'katex.min.css'));
 for (const f of fs.readdirSync(nm('katex/dist/fonts'))) {
   if (f.endsWith('.woff2')) fs.copyFileSync(nm('katex/dist/fonts/' + f), path.join(out, 'fonts', f));

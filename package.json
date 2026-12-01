@@ -2,9 +2,13 @@
   "name": "md-reader",
   "displayName": "Markdown Reader",
   "description": "Open Markdown files in a clean, book-like reading view.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "local",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vvedran/md-reader.git"
+  },
   "engines": {
     "vscode": "^1.80.0"
   },
@@ -107,6 +111,7 @@
   "devDependencies": {
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
+    "dompurify": "^3.5.0",
     "katex": "^0.16.47",
     "mermaid": "^11.17.2",
     "puppeteer-core": "^25.19.0"

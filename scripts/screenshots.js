@@ -31,7 +31,7 @@ const SHOTS = [
       body,
     }));
     const page = await browser.newPage();
-    await page.evaluateOnNewDocument(() => { window.acquireVsCodeApi = () => ({ postMessage() {} }); });
+    await page.evaluateOnNewDocument(() => { window.acquireVsCodeApi = () => ({ postMessage() {}, getState() {}, setState() {} }); });
     await page.setViewport({ width: 1280, height: 800 });
     await page.goto(pathToFileURL(file).href);
     await page.waitForSelector('body[data-ready="true"]');

@@ -1,0 +1,22 @@
+<h1 data-line="0" id="evil">Evil document</h1>
+<script>window.__pwned = 'script'</script>
+<img src="nope.png" onerror="window.__pwned = 'img-onerror'">
+<p><a id="js" href="javascript:window.__pwned='js-link'">js link</a>
+<a id="cmd" href="command:workbench.action.terminal.new">command link</a>
+<a id="vs" href="vscode://some.ext/run">vscode link</a>
+<a id="file" href="file:///etc/passwd">file link</a>
+<a id="ok" href="https://example.com/safe">safe link</a></p>
+<iframe src="https://example.com"></iframe>
+<form action="https://evil.example"><input name="q"><button>Go</button></form>
+<meta http-equiv="refresh" content="0;url=https://evil.example">
+<base href="https://evil.example/">
+<svg><script>window.__pwned = 'svg-script'</script><a xlink:href="javascript:window.__pwned='svg-link'"><text y="20">svg</text></a><animate onbegin="window.__pwned='svg-anim'" attributeName="x" dur="1s"/></svg>
+<math><mtext><img src="x" onerror="window.__pwned = 'math'"></mtext></math>
+<style>body { display: none !important; }</style>
+<object data="x.swf"></object><embed src="x.swf">
+<details open ontoggle="window.__pwned = 'ontoggle'"><summary>s</summary>d</details>
+<div style="position:fixed" onmouseover="window.__pwned='hover'">hover me</div>
+<p id="survivor">Body text survives</p>
+<pre class="mermaid">graph TD
+  A["<img src=x onerror=window.__pwned='mermaid'>"] --> B
+  click A call alert()</pre>
