@@ -5,7 +5,21 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const puppeteer = require('puppeteer-core');
+
 const fixtures = path.join(__dirname, 'fixtures');
+
+// Finds the visible reader webview frame inside the VS Code window (via the debug port).
+async function readerFrame(page) {
+  for (let i = 0; i < 40; i++) {
+    for (const f of page.frames()) {
+      const ok = await f.evaluate(() => document.body?.dataset.ready === 'true' && document.visibilityState === 'visible' && !!document.getElementById('toolbar')).catch(() => false);
+      if (ok) return f;
+    }
+    await sleep(250);
+  }
+  throw new Error('reader webview frame not found');
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function waitFor(fn, what, ms = 20000) {
@@ -42,6 +56,25 @@ exports.run = async () => {
 
   await vscode.commands.executeCommand('mdReader.open', sample);
   assert.strictEqual(readerTabs().length, 1, 'same file reuses the panel');
+
+  // Real clicks inside the webview.
+  const browser = await puppeteer.connect({ browserURL: 'http://127.0.0.1:' + (process.env.MDR_DEBUG_PORT || 9333), defaultViewport: null });
+  try {
+    const [page] = (await browser.pages()).filter((p) => p.url().includes('workbench.html'));
+    const fr = await readerFrame(page);
+    await fr.evaluate(() => document.getElementById('alerts').scrollIntoView());
+    await sleep(600);
+    await fr.click('#toolbar [data-act="source"]');
+    const ed = await waitFor(() => vscode.window.activeTextEditor?.document.uri.fsPath === sample.fsPath && vscode.window.activeTextEditor, 'source editor');
+    assert.ok(Math.abs(ed.selection.active.line - 32) <= 2, 'cursor near the Alerts heading, got line ' + ed.selection.active.line);
+    assert.notStrictEqual(ed.viewColumn, vscode.ViewColumn.One, 'opened beside the reader');
+    console.log('ok  clicking ✎ in the webview opens the source at the reading position');
+  } finally {
+    browser.disconnect();
+  }
+  for (const t of vscode.window.tabGroups.all.flatMap((g) => g.tabs)) {
+    if (t.input instanceof vscode.TabInputText) await vscode.window.tabGroups.close(t);
+  }
   console.log('ok  reopening reuses the panel');
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mdr-vscode-'));

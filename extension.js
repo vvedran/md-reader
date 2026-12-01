@@ -7,10 +7,14 @@ const exporter = require('./lib/export');
 const { isSafeExternal } = require('./lib/links');
 
 const panels = new Map(); // uri string -> ReaderPanel
+let output;
+const log = (msg) => output?.appendLine(`[${new Date().toISOString().slice(11, 19)}] ${msg}`);
 const POS_KEY = 'mdReader.positions';
 const MAX_POSITIONS = 300;
 
 function activate(context) {
+  output = vscode.window.createOutputChannel('Markdown Reader');
+  context.subscriptions.push(output);
   const reg = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 
   reg('mdReader.open', async (uri) => {
@@ -24,7 +28,9 @@ function activate(context) {
   // Optional target uri lets tests skip the save dialog.
   reg('mdReader.exportHtml', (target) => activePanel()?.exportAs('html', target));
   reg('mdReader.exportPdf', (target) => activePanel()?.exportAs('pdf', target));
-  reg('mdReader._panels', () => [...panels.values()].map((p) => ({ file: p.doc.uri.fsPath, ready: p.ready })));
+  // Test hook: deliver a message as if it came from the active reader's webview.
+  reg('mdReader._message', (m) => activePanel()?.onMessage(m));
+  reg('mdReader._panels', () => [...panels.values()].map((p) => ({ file: p.uri.fsPath, ready: p.ready })));
 }
 
 function activePanel() {
@@ -61,7 +67,7 @@ async function renderMarkdown(text) {
 class ReaderPanel {
   constructor(context, doc) {
     this.context = context;
-    this.doc = doc;
+    this.uri = doc.uri;
     this.ready = false;
     this.disposables = [];
     this.pending = new Map(); // export request id -> resolver
@@ -70,7 +76,7 @@ class ReaderPanel {
 
     this.panel = vscode.window.createWebviewPanel(
       'mdReader',
-      '📖 ' + path.basename(doc.uri.fsPath),
+      '📖 ' + path.basename(this.uri.fsPath),
       vscode.ViewColumn.Active,
       { enableScripts: true, enableFindWidget: true, localResourceRoots: roots }
     );
@@ -83,7 +89,7 @@ class ReaderPanel {
 
     let timer;
     vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document.uri.toString() !== doc.uri.toString()) return;
+      if (e.document.uri.toString() !== this.uri.toString()) return;
       clearTimeout(timer);
       timer = setTimeout(() => this.update(), 250);
     }, null, this.disposables);
@@ -92,7 +98,12 @@ class ReaderPanel {
   }
 
   get dir() {
-    return path.dirname(this.doc.uri.fsPath);
+    return path.dirname(this.uri.fsPath);
+  }
+
+  // VS Code closes documents that no editor shows (after ~3 min), so never keep the object around.
+  doc() {
+    return vscode.workspace.openTextDocument(this.uri);
   }
 
   async init() {
@@ -105,21 +116,21 @@ class ReaderPanel {
       nonce: crypto.randomBytes(16).toString('base64'),
       state: {
         settings: this.context.globalState.get('mdReader.settings', {}),
-        line: positions[this.doc.uri.fsPath]?.line ?? 0,
+        line: positions[this.uri.fsPath]?.line ?? 0,
       },
-      body: await renderMarkdown(this.doc.getText()),
+      body: await renderMarkdown((await this.doc()).getText()),
     });
   }
 
   async update() {
     if (!this.panel.visible) return;
-    const html = await renderMarkdown(this.doc.getText());
+    const html = await renderMarkdown((await this.doc()).getText());
     this.panel.webview.postMessage({ type: 'update', html });
   }
 
   // Asks the webview for its rendered article (so mermaid diagrams are already SVG), then writes the file.
   async exportAs(format, target) {
-    const base = this.doc.uri.fsPath.replace(/\.(md|markdown)$/i, '');
+    const base = this.uri.fsPath.replace(/\.(md|markdown)$/i, '');
     let out = target instanceof vscode.Uri ? target : typeof target === 'string' ? vscode.Uri.file(target) : undefined;
     if (!out) {
       out = await vscode.window.showSaveDialog({
@@ -136,7 +147,7 @@ class ReaderPanel {
     this.panel.webview.postMessage({ type: 'requestExport', id, format });
     const { html, settings } = await reply;
 
-    const title = path.basename(this.doc.uri.fsPath);
+    const title = path.basename(this.uri.fsPath);
     try {
       if (format === 'html') {
         // Saved next to the .md file, relative image paths keep working; elsewhere point them back at the source folder.
@@ -146,13 +157,13 @@ class ReaderPanel {
       } else {
         const browser = exporter.findBrowser(vscode.workspace.getConfiguration('mdReader').get('browserPath'));
         if (!browser) throw new Error('No Chrome/Chromium/Brave/Edge found. Set "mdReader.browserPath" in settings.');
-        const doc = exporter.standaloneHtml({
+        const pdfHtml = exporter.standaloneHtml({
           title, body: html, settings: { ...settings, theme: 'paper' },
           baseHref: vscode.Uri.file(this.dir + path.sep).toString(), fontsBase: exporter.localFontsBase,
         });
         await vscode.window.withProgress(
           { location: vscode.ProgressLocation.Notification, title: 'Exporting PDF…' },
-          () => exporter.printPdf({ browser, html: doc, outFile: out.fsPath })
+          () => exporter.printPdf({ browser, html: pdfHtml, outFile: out.fsPath })
         );
       }
     } catch (e) {
@@ -168,6 +179,16 @@ class ReaderPanel {
   }
 
   async onMessage(m) {
+    log(`message ${m.type}` + (m.type === 'source' ? ` line=${m.line}` : ''));
+    try {
+      await this.handle(m);
+    } catch (e) {
+      log(`error handling ${m.type}: ${e.stack || e}`);
+      vscode.window.showErrorMessage(`Markdown Reader: ${e.message || e}`);
+    }
+  }
+
+  async handle(m) {
     switch (m.type) {
       case 'ready':
         this.ready = true;
@@ -177,8 +198,8 @@ class ReaderPanel {
         break;
       case 'pos': {
         const all = { ...this.context.globalState.get(POS_KEY, {}) };
-        delete all[this.doc.uri.fsPath];
-        all[this.doc.uri.fsPath] = { line: m.line };
+        delete all[this.uri.fsPath];
+        all[this.uri.fsPath] = { line: m.line };
         // Keep only the most recently read files.
         const keys = Object.keys(all);
         for (const k of keys.slice(0, Math.max(0, keys.length - MAX_POSITIONS))) delete all[k];
@@ -196,8 +217,9 @@ class ReaderPanel {
         await vscode.env.clipboard.writeText(m.text);
         break;
       case 'source': {
-        const pos = new vscode.Position(Math.min(m.line || 0, this.doc.lineCount - 1), 0);
-        await vscode.window.showTextDocument(this.doc, {
+        const doc = await this.doc();
+        const pos = new vscode.Position(Math.max(0, Math.min(m.line || 0, doc.lineCount - 1)), 0);
+        await vscode.window.showTextDocument(doc, {
           viewColumn: vscode.ViewColumn.Beside,
           selection: new vscode.Range(pos, pos),
         });
@@ -220,7 +242,7 @@ class ReaderPanel {
   }
 
   dispose() {
-    panels.delete(this.doc.uri.toString());
+    panels.delete(this.uri.toString());
     this.disposables.forEach((d) => d.dispose());
   }
 }

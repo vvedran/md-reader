@@ -29,7 +29,7 @@ This creates `md-reader-<version>.vsix` in the project folder.
 **From the terminal:**
 
 ```sh
-code --install-extension md-reader-0.3.3.vsix
+code --install-extension md-reader-0.3.4.vsix
 ```
 
 **Or from the VS Code UI:**
