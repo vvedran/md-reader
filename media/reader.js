@@ -139,6 +139,39 @@
     });
   }
 
+  // Wide tables get their own scroll box with edge shadows; tall ones are height-capped
+  // so the horizontal scrollbar stays on screen.
+  let tableObserver;
+  function enhanceTables() {
+    tableObserver?.disconnect();
+    tableObserver = new ResizeObserver((entries) => entries.forEach((e) => updateTable(e.target)));
+    content.querySelectorAll('table').forEach((t) => {
+      let sc = t.parentElement;
+      if (!sc.classList.contains('table-scroll')) {
+        const box = document.createElement('div');
+        box.className = 'table-box';
+        sc = document.createElement('div');
+        sc.className = 'table-scroll';
+        t.replaceWith(box);
+        box.appendChild(sc);
+        sc.appendChild(t);
+        sc.addEventListener('scroll', () => updateTable(sc), { passive: true });
+      }
+      t.querySelectorAll('td, th').forEach((c) => c.classList.toggle('long-words', /\S{30,}/.test(c.textContent)));
+      tableObserver.observe(sc);
+      tableObserver.observe(t);
+    });
+  }
+
+  function updateTable(el) {
+    const sc = el.classList.contains('table-scroll') ? el : el.parentElement;
+    const box = sc.parentElement;
+    const max = sc.scrollWidth - sc.clientWidth;
+    box.classList.toggle('overflow', max > 1);
+    box.classList.toggle('more-left', sc.scrollLeft > 1);
+    box.classList.toggle('more-right', sc.scrollLeft < max - 1);
+  }
+
   /* ---------- mermaid ---------- */
 
   let mermaidSeq = 0;
@@ -390,6 +423,7 @@
       const clone = content.cloneNode(true);
       clone.querySelectorAll('.copy-btn').forEach((b) => b.remove());
       clone.querySelectorAll('.current').forEach((b) => b.classList.remove('current'));
+      clone.querySelectorAll('.table-box').forEach((b) => b.classList.remove('more-left', 'more-right'));
       // Exports use a light page (PDF always, HTML unless night/sepia), so diagrams may need another theme.
       const theme = m.format === 'pdf' ? 'default' : s.theme === 'night' ? 'dark' : s.theme === 'sepia' ? 'neutral' : 'default';
       if (window.mermaid && theme !== mermaidTheme()) {
@@ -415,6 +449,7 @@
     enhanceAlerts();
     enhanceTasks();
     enhanceCode();
+    enhanceTables();
     buildToc();
     await renderMermaid();
     buildMeta();

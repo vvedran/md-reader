@@ -269,6 +269,49 @@ async function test(name, fn) {
       await p.close();
     });
 
+    await test('wide tables: long text wraps, last column reachable, scrollbar on screen', async () => {
+      const cells = (tag, t, n) => '<tr>' + Array.from({ length: n }, (_, i) => `<${tag}>${t} ${i}</${tag}>`).join('') + '</tr>';
+      const url = 'https://example.com/a/very/long/url/without/any/spaces/' + 'x'.repeat(60);
+      const rows = Array.from({ length: 60 }, (_, i) => cells('td', 'row ' + i + ' cell', 14)).join('');
+      const html = '<h1 data-line="0">Tables</h1>' +
+        `<table id="urls"><tr><th>Name</th><th>Link</th></tr><tr><td>a</td><td>${url}</td></tr></table>` +
+        `<table id="wide"><thead>${cells('th', 'Header', 14)}</thead><tbody>${rows}</tbody></table>` +
+        '<table id="small"><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>';
+      const p = await open(browser, writePage('tables.html', { settings: { theme: 'paper' }, line: 0 }, html), { width: 1000, height: 700 });
+      const r = await p.evaluate(() => {
+        const box = (id) => document.getElementById(id).closest('.table-box');
+        const sc = (id) => document.getElementById(id).parentElement;
+        const wide = sc('wide');
+        wide.scrollLeft = wide.scrollWidth;
+        wide.dispatchEvent(new Event('scroll'));
+        const last = document.querySelector('#wide tr:last-child td:last-child').getBoundingClientRect();
+        const urlScroll = sc('urls');
+        return {
+          urlFits: urlScroll.scrollWidth <= urlScroll.clientWidth + 1,
+          smallOverflow: box('small').classList.contains('overflow'),
+          wideOverflow: box('wide').classList.contains('overflow'),
+          wideShadows: [box('wide').classList.contains('more-left'), box('wide').classList.contains('more-right')],
+          lastVisibleX: last.right <= wide.getBoundingClientRect().right + 1,
+          scrollboxHeight: wide.getBoundingClientRect().height,
+          vh: window.innerHeight,
+          pageScrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          stickyHeader: getComputedStyle(document.querySelector('#wide th')).position,
+        };
+      });
+      assert.ok(r.urlFits, 'long URL wraps instead of widening the table');
+      assert.strictEqual(r.smallOverflow, false, 'small table untouched');
+      assert.strictEqual(r.wideOverflow, true);
+      assert.deepStrictEqual(r.wideShadows, [true, false], 'shadow shows there is more on the left after scrolling right');
+      assert.ok(r.lastVisibleX, 'last column can be scrolled into view');
+      assert.ok(r.scrollboxHeight <= r.vh * 0.86, 'tall wide table is height-capped so its scrollbar is on screen');
+      assert.strictEqual(r.pageScrollX, false, 'page itself never scrolls sideways');
+      assert.strictEqual(r.stickyHeader, 'sticky');
+      await p.evaluate(() => { const w = document.getElementById('wide').parentElement; w.scrollLeft = 0; w.dispatchEvent(new Event('scroll')); w.closest('.table-box').scrollIntoView(); });
+      await new Promise((res) => setTimeout(res, 200));
+      await p.screenshot({ path: path.join(OUT, 'shot-tables.png') });
+      await p.close();
+    });
+
     await test('saved position restored on open', async () => {
       const p = await open(browser, writePage('restore.html', { settings: { theme: 'paper' }, line: 32 }));
       const top = await p.$eval('#alerts', (h) => h.getBoundingClientRect().top);
