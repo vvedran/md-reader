@@ -3,6 +3,12 @@
 Right-click a `.md` file (explorer, editor, or tab) → **Open in Markdown Reader**.
 Shortcut: `Ctrl+Alt+M`. Also the book icon in the editor title bar.
 
+![Paper theme with table of contents](docs/screenshots/reader-paper.png)
+
+| Night theme | Focus mode (Sepia) | Reading settings |
+|---|---|---|
+| ![Night](docs/screenshots/reader-night.png) | ![Focus](docs/screenshots/reader-sepia-focus.png) | ![Settings](docs/screenshots/reader-settings.png) |
+
 ## Features
 - Book-like typography; themes Auto (VS Code) / Paper / Sepia / Night
 - ⚙ settings: font (serif / sans / any installed font), size, line height, column width, justify
@@ -19,4 +25,5 @@ Shortcut: `Ctrl+Alt+M`. Also the book icon in the editor title bar.
 npm install
 npm test          # export unit tests, headless UI tests, tests inside VS Code
 npm run package   # builds md-reader-<version>.vsix
+npm run screenshots  # regenerates docs/screenshots from docs/demo.md
 ```

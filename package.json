@@ -100,7 +100,8 @@
     "test:ui": "node test/ui.test.js",
     "test:vscode": "node test/run.js test/suite.js",
     "test": "npm run vendor && npm run test:unit && npm run test:ui && npm run test:vscode",
-    "package": "npm run vendor && vsce package --allow-missing-repository --skip-license"
+    "package": "npm run vendor && vsce package --allow-missing-repository --skip-license",
+    "screenshots": "node test/run.js scripts/render-demo.js && node scripts/screenshots.js"
   },
   "type": "commonjs",
   "devDependencies": {
