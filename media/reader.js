@@ -279,14 +279,31 @@
       if (r.top < 60 || r.bottom > window.innerHeight - 20) a.scrollIntoView({ block: 'center' });
     }
 
-    if (s.focus) {
-      const b = blockAt(window.innerHeight * 0.4);
-      if (b !== current) {
-        current?.classList.remove('current');
-        current = b;
-        current?.classList.add('current');
-      }
-    }
+    if (s.focus) setCurrent(blockAt(focusLine()) || content.lastElementChild);
+  }
+
+  // Normally 40% down the screen. Near the top of the page it slides up to the first block and
+  // near the bottom down to the last one, so every block can get focus while scrolling.
+  function focusLine() {
+    const vh = window.innerHeight;
+    const base = vh * 0.4;
+    const maxScroll = root.scrollHeight - vh;
+    const zone = Math.min(vh * 0.6, maxScroll / 2);
+    const first = content.firstElementChild;
+    const last = content.lastElementChild;
+    if (zone <= 0 || !first) return base;
+    const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
+    let line = lerp(first.getBoundingClientRect().top + 1, base, window.scrollY / zone);
+    const remaining = Math.max(0, maxScroll - window.scrollY);
+    line = lerp(line, last.getBoundingClientRect().bottom - 1, 1 - remaining / zone);
+    return line;
+  }
+
+  function setCurrent(b) {
+    if (b === current) return;
+    current?.classList.remove('current');
+    current = b;
+    current?.classList.add('current');
   }
 
   function currentLine() {
@@ -377,6 +394,10 @@
         vscode.postMessage({ type: 'link', href });
       }
       return;
+    }
+    if (s.focus) {
+      const block = [...content.children].find((c) => c.contains(e.target));
+      if (block) setCurrent(block);
     }
     const img = e.target.closest('article img');
     if (img) {

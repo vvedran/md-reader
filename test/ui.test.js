@@ -173,6 +173,15 @@ async function test(name, fn) {
       await page.evaluate(() => window.scrollBy(0, 1));
       const r = await page.evaluate(() => ({ focus: document.body.classList.contains('focus'), cur: document.querySelectorAll('article > .current').length }));
       assert.deepStrictEqual(r, { focus: true, cur: 1 });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await new Promise((r) => setTimeout(r, 100));
+      const atEnd = await page.evaluate(() => document.querySelector('article > .current') === document.getElementById('content').lastElementChild);
+      assert.ok(atEnd, 'last block is focused at the bottom of the page');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await new Promise((r) => setTimeout(r, 100));
+      assert.strictEqual(await page.evaluate(() => document.querySelector('article > .current')?.tagName), 'H1', 'title is focused at the top');
+      await page.click('#content > p');
+      assert.ok(await page.$eval('#content > p', (p) => p.classList.contains('current')), 'clicking a block focuses it');
       await page.keyboard.press('Escape');
       assert.ok(!(await page.evaluate(() => document.body.classList.contains('focus'))));
     });
