@@ -1,0 +1,34 @@
+// Plain-Node tests for HTML/PDF export.
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const ex = require('../lib/export');
+
+const body = fs.readFileSync(path.join(__dirname, 'fixtures/rendered.html'), 'utf8');
+const fixtures = pathToFileURL(path.join(__dirname, 'fixtures') + '/').href;
+
+const html = ex.standaloneHtml({ title: 'a <b>', body, settings: { theme: 'auto', size: 20, font: 'custom', customFont: 'Inter;}evil' }, baseHref: fixtures });
+assert.match(html, /<title>a &lt;b&gt;<\/title>/, 'title escaped');
+assert.match(html, /data-theme="paper"/, 'auto theme becomes paper outside VS Code');
+assert.match(html, /--size:20px/);
+assert.match(html, /--custom:Interevil;/, 'custom font sanitized');
+assert.match(html, /cdn\.jsdelivr\.net\/npm\/katex@[\d.]+\/dist\/fonts\/KaTeX_Main-Regular\.woff2/, 'katex fonts from CDN');
+assert.ok(!html.includes('<script'), 'no scripts in export');
+console.log('ok  standaloneHtml');
+
+const browser = ex.findBrowser();
+assert.ok(browser, 'a Chromium-based browser is installed');
+assert.strictEqual(ex.findBrowser('/nonexistent/chrome'), browser, 'falls back when configured path is missing');
+console.log('ok  findBrowser ->', browser);
+
+(async () => {
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mdr-test-')), 'out.pdf');
+  const pdfHtml = ex.standaloneHtml({ title: 'x', body, settings: {}, baseHref: fixtures, fontsBase: ex.localFontsBase });
+  await ex.printPdf({ browser, html: pdfHtml, outFile: out });
+  const buf = fs.readFileSync(out);
+  assert.strictEqual(buf.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(buf.length > 10000, 'pdf has content (' + buf.length + ' bytes)');
+  console.log('ok  printPdf ->', out, buf.length, 'bytes');
+})().catch((e) => { console.error(e); process.exit(1); });

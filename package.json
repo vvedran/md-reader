@@ -1,0 +1,113 @@
+{
+  "name": "md-reader",
+  "displayName": "Markdown Reader",
+  "description": "Open Markdown files in a clean, book-like reading view.",
+  "version": "0.2.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "mdReader.open",
+        "title": "Open in Markdown Reader",
+        "category": "Markdown Reader",
+        "icon": "$(book)"
+      },
+      {
+        "command": "mdReader.exportHtml",
+        "title": "Export as HTML",
+        "category": "Markdown Reader"
+      },
+      {
+        "command": "mdReader.exportPdf",
+        "title": "Export as PDF",
+        "category": "Markdown Reader"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "mdReader.open",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@99"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "mdReader.open",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@99"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "mdReader.open",
+          "when": "resourceLangId == markdown",
+          "group": "1_open"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "mdReader.open",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mdReader.open",
+          "when": "resourceLangId == markdown"
+        },
+        {
+          "command": "mdReader.exportHtml",
+          "when": "activeWebviewPanelId == 'mdReader'"
+        },
+        {
+          "command": "mdReader.exportPdf",
+          "when": "activeWebviewPanelId == 'mdReader'"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "mdReader.open",
+        "key": "ctrl+alt+m",
+        "when": "editorLangId == markdown || resourceLangId == markdown && filesExplorerFocus"
+      }
+    ],
+    "configuration": {
+      "title": "Markdown Reader",
+      "properties": {
+        "mdReader.browserPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to Chrome/Chromium/Brave/Edge used for PDF export. Empty = auto-detect."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vendor": "node scripts/vendor.js",
+    "test:unit": "node test/export.test.js",
+    "test:ui": "node test/ui.test.js",
+    "test:vscode": "node test/run.js test/suite.js",
+    "test": "npm run vendor && npm run test:unit && npm run test:ui && npm run test:vscode",
+    "package": "npm run vendor && vsce package --allow-missing-repository --skip-license"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "katex": "^0.16.47",
+    "mermaid": "^11.17.2",
+    "puppeteer-core": "^25.19.0"
+  }
+}
