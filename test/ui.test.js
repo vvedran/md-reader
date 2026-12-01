@@ -113,6 +113,18 @@ async function test(name, fn) {
       assert.strictEqual(active, 'Alerts');
     });
 
+    await test('TOC marks the last heading when scrolled to the bottom', async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await new Promise((r) => setTimeout(r, 100));
+      const r = await page.evaluate(() => ({
+        active: document.querySelector('#toc a.active')?.textContent,
+        last: [...document.querySelectorAll('#toc a')].pop().textContent,
+      }));
+      assert.strictEqual(r.active, r.last);
+      await page.evaluate(() => document.getElementById('alerts').scrollIntoView());
+      await new Promise((r) => setTimeout(r, 100));
+    });
+
     await test('scroll position is reported as a source line', async () => {
       await new Promise((r) => setTimeout(r, 500));
       const m = await lastMsg(page, 'pos');

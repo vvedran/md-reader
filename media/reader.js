@@ -268,7 +268,10 @@
     $('progress').style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
 
     let active = -1;
-    headings.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) active = i; });
+    // At the very bottom the last headings can't reach the top, so pick the last one that is visible.
+    const atBottom = window.scrollY + window.innerHeight >= root.scrollHeight - 2;
+    const line = atBottom ? window.innerHeight : 120;
+    headings.forEach((h, i) => { if (h.getBoundingClientRect().top < line) active = i; });
     toc.querySelectorAll('a').forEach((a, i) => a.classList.toggle('active', i === active));
     if (s.toc && active >= 0) {
       const a = toc.children[active];

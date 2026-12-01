@@ -2,7 +2,7 @@
   "name": "md-reader",
   "displayName": "Markdown Reader",
   "description": "Open Markdown files in a clean, book-like reading view.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "publisher": "local",
   "license": "MIT",
   "repository": {
