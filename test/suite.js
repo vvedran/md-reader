@@ -37,7 +37,7 @@ const readerTabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs)
 
 exports.run = async () => {
   const sample = vscode.Uri.file(path.join(fixtures, 'sample.md'));
-  const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'md-reader');
+  const ext = vscode.extensions.all.find((e) => e.packageJSON.name === 'light-md-reader');
   assert.ok(ext, 'extension loaded');
   await ext.activate();
   const cmds = await vscode.commands.getCommands(true);

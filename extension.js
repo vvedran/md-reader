@@ -13,14 +13,14 @@ const POS_KEY = 'mdReader.positions';
 const MAX_POSITIONS = 300;
 
 function activate(context) {
-  output = vscode.window.createOutputChannel('Markdown Reader');
+  output = vscode.window.createOutputChannel('Light MD Reader');
   context.subscriptions.push(output);
   const reg = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 
   reg('mdReader.open', async (uri) => {
     uri = uri instanceof vscode.Uri ? uri : vscode.window.activeTextEditor?.document.uri;
     if (!uri) {
-      vscode.window.showWarningMessage('Markdown Reader: no Markdown file selected.');
+      vscode.window.showWarningMessage('Light MD Reader: no Markdown file selected.');
       return;
     }
     await openReader(context, uri);
@@ -36,7 +36,7 @@ function activate(context) {
 function activePanel() {
   const all = [...panels.values()];
   const p = all.find((x) => x.panel.active) || all[all.length - 1];
-  if (!p) vscode.window.showWarningMessage('Markdown Reader: no reader is open.');
+  if (!p) vscode.window.showWarningMessage('Light MD Reader: no reader is open.');
   return p;
 }
 
@@ -167,7 +167,7 @@ class ReaderPanel {
         );
       }
     } catch (e) {
-      vscode.window.showErrorMessage('Markdown Reader: ' + e.message);
+      vscode.window.showErrorMessage('Light MD Reader: ' + e.message);
       throw e;
     }
     if (!target) {
@@ -184,7 +184,7 @@ class ReaderPanel {
       await this.handle(m);
     } catch (e) {
       log(`error handling ${m.type}: ${e.stack || e}`);
-      vscode.window.showErrorMessage(`Markdown Reader: ${e.message || e}`);
+      vscode.window.showErrorMessage(`Light MD Reader: ${e.message || e}`);
     }
   }
 

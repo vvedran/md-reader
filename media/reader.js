@@ -24,7 +24,7 @@
     content.innerHTML = window.DOMPurify
       ? window.DOMPurify.sanitize(html, { USE_PROFILES: { html: true, svg: true, mathMl: true }, FORBID_TAGS: FORBID, FORBID_ATTR: ['formaction', 'xlink:href', 'action'] })
       : '';
-    if (!window.DOMPurify) content.textContent = 'Markdown Reader: sanitizer failed to load.';
+    if (!window.DOMPurify) content.textContent = 'Light MD Reader: sanitizer failed to load.';
   }
 
   /* ---------- settings ---------- */
@@ -389,7 +389,7 @@
         vscode.postMessage({ type: 'external', href });
       } else if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
         // command:, vscode:, javascript:, file: ... could trigger actions, so they are never opened.
-        console.warn('Markdown Reader: blocked link', href);
+        console.warn('Light MD Reader: blocked link', href);
       } else {
         vscode.postMessage({ type: 'link', href });
       }

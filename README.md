@@ -1,6 +1,6 @@
-# Markdown Reader
+# Light MD Reader
 
-A distraction-free reading view for Markdown files in VS Code. Right-click a `.md` file → **Open in Markdown Reader**.
+A distraction-free reading view for Markdown files in VS Code. Right-click a `.md` file → **Open in Light MD Reader**.
 
 ![Paper theme with table of contents](docs/screenshots/reader-paper.png)
 
@@ -10,13 +10,13 @@ A distraction-free reading view for Markdown files in VS Code. Right-click a `.m
 
 ## Installation
 
-Install **Markdown Reader** from the VS Code Marketplace: open the Extensions view
-(`Ctrl+Shift+X`, on macOS `Cmd+Shift+X`), search for `Markdown Reader` and click **Install**.
+Install **Light MD Reader** from the VS Code Marketplace: open the Extensions view
+(`Ctrl+Shift+X`, on macOS `Cmd+Shift+X`), search for `Light MD Reader` and click **Install**.
 
 Or from the terminal:
 
 ```sh
-code --install-extension vvedran.md-reader
+code --install-extension vvedran.light-md-reader
 ```
 
 Requires VS Code 1.80 or newer.
@@ -30,17 +30,17 @@ git clone https://github.com/vvedran/md-reader.git
 cd md-reader
 npm install
 npm run package
-code --install-extension md-reader-<version>.vsix
+code --install-extension light-md-reader-<version>.vsix
 ```
 
 ## Usage
 
 Open a Markdown file in the reader in any of these ways:
 
-- Right-click the file in the Explorer, in the editor, or on its tab → **Open in Markdown Reader**
+- Right-click the file in the Explorer, in the editor, or on its tab → **Open in Light MD Reader**
 - The book icon in the editor title bar
 - `Ctrl+Alt+M` while a Markdown file is focused
-- Command Palette → **Markdown Reader: Open in Markdown Reader**
+- Command Palette → **Light MD Reader: Open in Light MD Reader**
 
 ### Toolbar (top right, appears on hover)
 
@@ -99,7 +99,7 @@ Remote images (`https://…`) are still loaded, so the image server can see that
 ```sh
 npm install
 npm test             # export unit tests, headless UI tests, tests inside VS Code
-npm run package      # builds md-reader-<version>.vsix
+npm run package      # builds light-md-reader-<version>.vsix
 npm run screenshots  # regenerates docs/screenshots from docs/demo.md
 ```
 

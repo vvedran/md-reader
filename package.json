@@ -1,6 +1,6 @@
 {
-  "name": "md-reader",
-  "displayName": "Markdown Reader",
+  "name": "light-md-reader",
+  "displayName": "Light MD Reader",
   "description": "Open Markdown files in a clean, book-like reading view.",
   "version": "0.3.4",
   "publisher": "vvedran",
@@ -33,19 +33,19 @@
     "commands": [
       {
         "command": "mdReader.open",
-        "title": "Open in Markdown Reader",
-        "category": "Markdown Reader",
+        "title": "Open in Light MD Reader",
+        "category": "Light MD Reader",
         "icon": "$(book)"
       },
       {
         "command": "mdReader.exportHtml",
         "title": "Export as HTML",
-        "category": "Markdown Reader"
+        "category": "Light MD Reader"
       },
       {
         "command": "mdReader.exportPdf",
         "title": "Export as PDF",
-        "category": "Markdown Reader"
+        "category": "Light MD Reader"
       }
     ],
     "menus": {
@@ -100,7 +100,7 @@
       }
     ],
     "configuration": {
-      "title": "Markdown Reader",
+      "title": "Light MD Reader",
       "properties": {
         "mdReader.browserPath": {
           "type": "string",

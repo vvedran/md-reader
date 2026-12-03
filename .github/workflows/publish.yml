@@ -34,19 +34,19 @@ jobs:
         run: npm run vendor && npm run test:unit && npm run test:ui
 
       - name: Package
-        run: npx vsce package --out md-reader.vsix
+        run: npx vsce package --out light-md-reader.vsix
 
       - name: Publish to VS Code Marketplace
-        run: npx vsce publish --oidc --packagePath md-reader.vsix --skip-duplicate
+        run: npx vsce publish --oidc --packagePath light-md-reader.vsix --skip-duplicate
 
       # Runs only if the OVSX_PAT secret is set.
       - name: Publish to Open VSX
         if: env.OVSX_PAT != ''
-        run: npx --yes ovsx publish md-reader.vsix --skip-duplicate
+        run: npx --yes ovsx publish light-md-reader.vsix --skip-duplicate
 
       - name: GitHub release with .vsix
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=v$(node -p "require('./package.json').version")
-          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" md-reader.vsix --title "$v" --generate-notes
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" light-md-reader.vsix --title "$v" --generate-notes
