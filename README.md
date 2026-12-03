@@ -10,51 +10,27 @@ A distraction-free reading view for Markdown files in VS Code. Right-click a `.m
 
 ## Installation
 
-The extension is not on the VS Code Marketplace, so you install it from a `.vsix` file.
-You need [Node.js](https://nodejs.org) 18 or newer and VS Code 1.80 or newer.
+Install **Markdown Reader** from the VS Code Marketplace: open the Extensions view
+(`Ctrl+Shift+X`, on macOS `Cmd+Shift+X`), search for `Markdown Reader` and click **Install**.
 
-### 1. Build the `.vsix`
+Or from the terminal:
+
+```sh
+code --install-extension vvedran.md-reader
+```
+
+Requires VS Code 1.80 or newer.
+
+### Building from source
+
+You need [Node.js](https://nodejs.org) 18 or newer.
 
 ```sh
 git clone https://github.com/vvedran/md-reader.git
 cd md-reader
 npm install
 npm run package
-```
-
-This creates `md-reader-<version>.vsix` in the project folder.
-
-### 2. Install it in VS Code
-
-**From the terminal:**
-
-```sh
-code --install-extension md-reader-0.3.4.vsix
-```
-
-**Or from the VS Code UI:**
-
-1. Open the Extensions view (`Ctrl+Shift+X`, on macOS `Cmd+Shift+X`).
-2. Click the `···` menu at the top of the view → **Install from VSIX...**
-3. Pick the `.vsix` file.
-
-Then run **Developer: Reload Window** from the Command Palette (`Ctrl+Shift+P`).
-
-### Updating
-
-Pull the latest code, build again, and install with `--force`:
-
-```sh
-git pull && npm install && npm run package
-code --install-extension md-reader-<version>.vsix --force
-```
-
-### Uninstalling
-
-Extensions view → **Markdown Reader** → **Uninstall**, or:
-
-```sh
-code --uninstall-extension local.md-reader
+code --install-extension md-reader-<version>.vsix
 ```
 
 ## Usage

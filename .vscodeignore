@@ -6,3 +6,4 @@ scripts/**
 .gitignore
 package-lock.json
 docs/**
+.github/**

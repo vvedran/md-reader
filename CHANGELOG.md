@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.3.4
+
+First Marketplace release.
+
+- Book-like reading view for Markdown files with themes Auto / Paper / Sepia / Night
+- Table of contents, focus mode, adjustable font, size, line height and column width
+- Mermaid diagrams, KaTeX math, GitHub alerts and task lists
+- Export to HTML and PDF
+- Remembers the reading position and updates live while you edit
+- Untrusted HTML is sanitized with DOMPurify under a strict Content Security Policy

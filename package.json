@@ -3,8 +3,9 @@
   "displayName": "Markdown Reader",
   "description": "Open Markdown files in a clean, book-like reading view.",
   "version": "0.3.4",
-  "publisher": "local",
+  "publisher": "vvedran",
   "license": "MIT",
+  "icon": "media/icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/vvedran/md-reader.git"
@@ -13,7 +14,18 @@
     "vscode": "^1.80.0"
   },
   "categories": [
+    "Visualization",
     "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "reader",
+    "preview",
+    "reading",
+    "pdf",
+    "export",
+    "mermaid",
+    "katex"
   ],
   "main": "./extension.js",
   "activationEvents": [],
@@ -100,11 +112,12 @@
   },
   "scripts": {
     "vendor": "node scripts/vendor.js",
+    "vscode:prepublish": "npm run vendor",
     "test:unit": "node test/export.test.js",
     "test:ui": "node test/ui.test.js",
     "test:vscode": "node test/run.js test/suite.js",
     "test": "npm run vendor && npm run test:unit && npm run test:ui && npm run test:vscode",
-    "package": "npm run vendor && vsce package --allow-missing-repository --skip-license",
+    "package": "vsce package",
     "screenshots": "node test/run.js scripts/render-demo.js && node scripts/screenshots.js"
   },
   "type": "commonjs",

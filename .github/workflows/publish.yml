@@ -1,0 +1,52 @@
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # GitHub release
+  id-token: write   # Marketplace trusted publishing (OIDC)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "${GITHUB_REF_NAME}" = "v$v" ] || { echo "Tag ${GITHUB_REF_NAME} != package.json v$v"; exit 1; }
+
+      - name: Test
+        run: npm run vendor && npm run test:unit && npm run test:ui
+
+      - name: Package
+        run: npx vsce package --out md-reader.vsix
+
+      - name: Publish to VS Code Marketplace
+        run: npx vsce publish --oidc --packagePath md-reader.vsix --skip-duplicate
+
+      # Runs only if the OVSX_PAT secret is set.
+      - name: Publish to Open VSX
+        if: env.OVSX_PAT != ''
+        run: npx --yes ovsx publish md-reader.vsix --skip-duplicate
+
+      - name: GitHub release with .vsix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=v$(node -p "require('./package.json').version")
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" md-reader.vsix --title "$v" --generate-notes
