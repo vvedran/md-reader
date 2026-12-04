@@ -1,6 +1,11 @@
 # Light MD Reader
 
-A distraction-free reading view for Markdown files in VS Code. Right-click a `.md` file → **Open in Light MD Reader**.
+**Read Markdown like a book, right inside VS Code.**
+
+Light MD Reader turns any `.md` file into a clean, distraction-free reading page with book-like
+typography, themes, a table of contents and focus mode. It renders diagrams and math, follows your
+edits live, remembers where you stopped, and exports to HTML or PDF. It is safe to open untrusted
+files and light on memory.
 
 ![Paper theme with table of contents](docs/screenshots/reader-paper.png)
 
@@ -8,48 +13,64 @@ A distraction-free reading view for Markdown files in VS Code. Right-click a `.m
 |---|---|---|
 | ![Night](docs/screenshots/reader-night.png) | ![Focus](docs/screenshots/reader-sepia-focus.png) | ![Settings](docs/screenshots/reader-settings.png) |
 
-## Installation
+## Features
 
-Install **Light MD Reader** from the VS Code Marketplace: open the Extensions view
-(`Ctrl+Shift+X`, on macOS `Cmd+Shift+X`), search for `Light MD Reader` and click **Install**.
+### Comfortable reading
+- Book-like typography with a centered column
+- Themes: **Auto** (follows VS Code), **Paper**, **Sepia**, **Night**
+- Choose the font (any installed font), size, line height, column width and justified text
+- **Focus mode** dims everything except the paragraph you are reading
+- **Table of contents** that highlights the section you are in
+- Remembers where you stopped reading in each file
 
-Or from the terminal:
+### Everything Markdown can do
+- **Mermaid** diagrams and **KaTeX** math
+- GitHub alerts (`> [!NOTE]`, `> [!WARNING]`, …) and task lists
+- Syntax-highlighted code with a copy button
+- Click an image to zoom
+- Relative links to other `.md` files open in the reader
+- Live updates while you edit the file
+- **✎** jumps to the same spot in the source file
 
-```sh
-code --install-extension vvedran.light-md-reader
-```
+### Export
+- **HTML**: one standalone file, no scripts
+- **PDF**: print-ready, using Chrome, Edge, Brave or Chromium if one is installed (Windows, macOS, Linux)
 
-Requires VS Code 1.80 or newer.
+### Safe with untrusted files
+Markdown can contain raw HTML, so every document is treated as untrusted:
+- All HTML is sanitized with [DOMPurify](https://github.com/cure53/DOMPurify). Scripts, event handlers (`onerror`, …), `javascript:` URLs, iframes and forms are removed.
+- A strict Content Security Policy allows only the extension's own scripts.
+- Links open only for `http`, `https` and `mailto`. `command:`, `vscode:`, `file:` and other schemes are blocked.
+- Mermaid runs in `strict` mode (no click handlers or HTML labels).
+- Exported HTML and PDF files contain no scripts.
 
-### Building from source
+Remote images (`https://…`) are still loaded, so the image server can see that the document was opened.
 
-You need [Node.js](https://nodejs.org) 18 or newer.
-
-```sh
-git clone https://github.com/vvedran/md-reader.git
-cd md-reader
-npm install
-npm run package
-code --install-extension light-md-reader-<version>.vsix
-```
+### Light on memory
+- Loads only when you open a reader. Nothing runs in the background.
+- Uses VS Code's built-in Markdown renderer instead of bundling another one.
+- The Mermaid library (3.5 MB) is loaded only for documents that contain diagrams.
+- Readers in background tabs are unloaded and restored when you switch back.
+- Live updates are batched while you type and skipped for hidden readers.
+- The diagram cache has a fixed size limit.
 
 ## Usage
 
 Open a Markdown file in the reader in any of these ways:
 
 - Right-click the file in the Explorer, in the editor, or on its tab → **Open in Light MD Reader**
-- The book icon in the editor title bar
-- `Ctrl+Alt+M` while a Markdown file is focused
+- Click the book icon in the editor title bar
+- Press `Ctrl+Alt+M` while a Markdown file is focused
 - Command Palette → **Light MD Reader: Open in Light MD Reader**
 
 ### Toolbar (top right, appears on hover)
 
 | Button | What it does |
 |---|---|
-| ☰ | Table of contents; highlights the section you are reading |
+| ☰ | Table of contents |
 | A− / A+ | Text size |
 | ⚙ | Reading settings: theme, font, size, line height, column width, justify |
-| ◎ | Focus mode: dims everything except the paragraph you are reading |
+| ◎ | Focus mode |
 | ⤓ | Export to HTML or PDF |
 | ✎ | Open the source file at the spot you are reading |
 
@@ -63,45 +84,18 @@ Open a Markdown file in the reader in any of these ways:
 | `Ctrl+F` | Search in the document |
 | `Ctrl+=` / `Ctrl+-` | Bigger / smaller text |
 
-## Features
-
-- Book-like typography; themes Auto (follows VS Code) / Paper / Sepia / Night
-- Any installed font (Settings → Font → Custom)
-- Mermaid diagrams, KaTeX math, GitHub alerts (`> [!NOTE]`, `> [!WARNING]`, …), task lists
-- Copy button on code blocks, click an image to zoom
-- Remembers where you stopped reading in each file
-- Live updates while you edit the file
-- Relative links to other `.md` files open in the reader
-- Export to HTML or PDF
-
 ## Settings
 
 | Setting | Description |
 |---|---|
 | `mdReader.browserPath` | Path to Chrome/Chromium/Brave/Edge for PDF export. Empty = auto-detect. |
 
-PDF export needs one of those browsers installed. HTML export works without it.
+PDF export needs one of those browsers. HTML export works without one.
 
-## Security
+## Contributing
 
-Markdown files can contain raw HTML, so the reader treats every document as untrusted:
+Building from source and running the tests: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- All HTML is cleaned with [DOMPurify](https://github.com/cure53/DOMPurify) before it is shown: scripts, event handlers (`onerror`, …), `javascript:` URLs, iframes, forms and similar are removed.
-- A strict Content Security Policy only allows the extension's own scripts.
-- Links only open for `http`, `https` and `mailto`. `command:`, `vscode:`, `file:` and other schemes are blocked.
-- Mermaid runs in `strict` mode (no click handlers or HTML labels).
-- Exported HTML and PDF files contain no scripts.
+## License
 
-Remote images (`https://…`) are still loaded, so the image server can see that the document was opened.
-
-## Development
-
-```sh
-npm install
-npm test             # export unit tests, headless UI tests, tests inside VS Code
-npm run package      # builds light-md-reader-<version>.vsix
-npm run screenshots  # regenerates docs/screenshots from docs/demo.md
-```
-
-`npm test` opens a VS Code window for a few seconds and uses the locally installed
-VS Code (`/usr/share/code/code`, see `test/run.js`) and a Chromium-based browser.
+[MIT](LICENSE)

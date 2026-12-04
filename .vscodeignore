@@ -7,3 +7,4 @@ scripts/**
 package-lock.json
 docs/**
 .github/**
+CONTRIBUTING.md
