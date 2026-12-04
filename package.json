@@ -96,7 +96,13 @@
       {
         "command": "mdReader.open",
         "key": "ctrl+alt+m",
-        "when": "editorLangId == markdown || resourceLangId == markdown && filesExplorerFocus"
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "mdReader.open",
+        "key": "ctrl+alt+m",
+        "args": { "fromExplorer": true },
+        "when": "filesExplorerFocus && !inputFocus && resourceLangId == markdown"
       }
     ],
     "configuration": {

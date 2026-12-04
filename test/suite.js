@@ -121,4 +121,15 @@ exports.run = async () => {
   await vscode.window.showTextDocument(doc);
   await vscode.commands.executeCommand('workbench.action.files.revert');
   console.log('ok  hidden reader is reloaded with latest content');
+
+  // Explorer shortcut: no uri and an unrelated active editor; the Explorer selection wins.
+  await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+  await vscode.commands.executeCommand('revealInExplorer', vscode.Uri.file(path.join(fixtures, 'other.md')));
+  await vscode.commands.executeCommand('workbench.files.action.focusFilesExplorer');
+  await sleep(300);
+  await vscode.env.clipboard.writeText('KEEP-ME');
+  await vscode.commands.executeCommand('mdReader.open', { fromExplorer: true });
+  await waitFor(async () => readerTabs().some((t) => t.label === '📖 other.md'), 'reader from explorer');
+  assert.strictEqual(await vscode.env.clipboard.readText(), 'KEEP-ME', 'clipboard restored');
+  console.log('ok  opens the file selected in the Explorer');
 };

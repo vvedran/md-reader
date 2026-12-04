@@ -18,7 +18,9 @@ function activate(context) {
   const reg = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 
   reg('mdReader.open', async (uri) => {
-    uri = uri instanceof vscode.Uri ? uri : vscode.window.activeTextEditor?.document.uri;
+    if (!(uri instanceof vscode.Uri)) {
+      uri = uri?.fromExplorer ? await explorerSelection() : vscode.window.activeTextEditor?.document.uri;
+    }
     if (!uri) {
       vscode.window.showWarningMessage('Light MD Reader: no Markdown file selected.');
       return;
@@ -31,6 +33,20 @@ function activate(context) {
   // Test hook: deliver a message as if it came from the active reader's webview.
   reg('mdReader._message', (m) => activePanel()?.onMessage(m));
   reg('mdReader._panels', () => [...panels.values()].map((p) => ({ file: p.uri.fsPath, ready: p.ready })));
+}
+
+// Keybindings get no uri, and the API can't read the Explorer selection:
+// copy its path through the clipboard, then put the clipboard back.
+async function explorerSelection() {
+  const saved = await vscode.env.clipboard.readText();
+  try {
+    await vscode.env.clipboard.writeText('');
+    await vscode.commands.executeCommand('copyFilePath');
+    const first = (await vscode.env.clipboard.readText()).split(/\r?\n/)[0].trim();
+    return first ? vscode.Uri.file(first) : undefined;
+  } finally {
+    await vscode.env.clipboard.writeText(saved);
+  }
 }
 
 function activePanel() {
@@ -125,7 +141,7 @@ class ReaderPanel {
   async update() {
     if (!this.panel.visible) return;
     const html = await renderMarkdown((await this.doc()).getText());
-    this.panel.webview.postMessage({ type: 'update', html });
+    if (!this.disposed) this.panel.webview.postMessage({ type: 'update', html });
   }
 
   // Asks the webview for its rendered article (so mermaid diagrams are already SVG), then writes the file.
@@ -242,6 +258,7 @@ class ReaderPanel {
   }
 
   dispose() {
+    this.disposed = true;
     panels.delete(this.uri.toString());
     this.disposables.forEach((d) => d.dispose());
   }
