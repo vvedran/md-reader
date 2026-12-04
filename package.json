@@ -35,7 +35,7 @@
         "command": "mdReader.open",
         "title": "Open in Light MD Reader",
         "category": "Light MD Reader",
-        "icon": "$(book)"
+        "icon": "media/command-icon.svg"
       },
       {
         "command": "mdReader.exportHtml",
