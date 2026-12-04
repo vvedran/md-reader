@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+
+- PDF export finds Chrome, Edge, Brave or Chromium on Windows and macOS (standard install folders)
+- New Marketplace README with features, security and memory notes
+
 ## 0.3.4
 
 First Marketplace release.
