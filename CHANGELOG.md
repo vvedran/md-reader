@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7
+
+- Editor title button uses an MD document icon in the extension's colors instead of the generic book
+
 ## 0.3.6
 
 - Ctrl+Alt+M opens the Markdown file selected in the Explorer, not the active editor's file
