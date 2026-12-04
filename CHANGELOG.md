@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6
+
+- Ctrl+Alt+M opens the Markdown file selected in the Explorer, not the active editor's file
+- Fix an error when a reader was closed while it was updating
+
 ## 0.3.5
 
 - PDF export finds Chrome, Edge, Brave or Chromium on Windows and macOS (standard install folders)

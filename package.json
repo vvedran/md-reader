@@ -2,7 +2,7 @@
   "name": "light-md-reader",
   "displayName": "Light MD Reader",
   "description": "Open Markdown files in a clean, book-like reading view.",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "publisher": "vvedran",
   "license": "MIT",
   "icon": "media/icon.png",
